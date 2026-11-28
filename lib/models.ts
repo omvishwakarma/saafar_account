@@ -75,7 +75,8 @@ const MoveSchema = new Schema(
 
 const AllocationSchema = new Schema(
   {
-    moveId: { type: Schema.Types.ObjectId, ref: "Move", required: true },
+    moveId: { type: Schema.Types.ObjectId, ref: "Move" },
+    journalId: { type: Schema.Types.ObjectId, ref: "JournalEntry" },
     amount: { type: Number, required: true },
     amountLc: { type: Number, required: true },
   },

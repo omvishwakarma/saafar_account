@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { company } from "./company";
 import { formatDate, isoDate, round, todayISO } from "./money";
 import { voucherServiceDetail } from "./voucher-detail";
+import { openingTakenMap } from "./opening-allocation";
 import {
   Account,
   Currency,
@@ -462,8 +463,14 @@ export async function getReceipt(id: string) {
     }
   }
   const usedLc = round((row.allocations || []).reduce((sum, item) => sum + (item.amountLc || 0), 0), 3);
-  const allocatedMoves = await Move.find({ _id: { $in: (row.allocations || []).map((item) => item.moveId) } }).select("number currency").lean();
+  const moveIds = (row.allocations || []).map((item) => item.moveId).filter(Boolean);
+  const journalIds = (row.allocations || []).map((item) => item.journalId).filter(Boolean);
+  const [allocatedMoves, allocatedJournals] = await Promise.all([
+    Move.find({ _id: { $in: moveIds } }).select("number currency").lean(),
+    JournalEntry.find({ _id: { $in: journalIds } }).select("ref").lean(),
+  ]);
   const moveOf = new Map(allocatedMoves.map((move) => [String(move._id), move]));
+  const journalOf = new Map(allocatedJournals.map((entry) => [String(entry._id), entry]));
   return {
     id: String(row._id),
     number: row.number,
@@ -498,10 +505,13 @@ export async function getReceipt(id: string) {
       ? { side, partnerId, partner: partnersById.get(partnerId) || "", totalLc: advanceLc, usedLc, openLc: round(advanceLc - usedLc, 3) }
       : null,
     allocations: (row.allocations || []).map((item) => {
-      const move = moveOf.get(String(item.moveId));
+      const move = item.moveId ? moveOf.get(String(item.moveId)) : undefined;
+      const journal = item.journalId ? journalOf.get(String(item.journalId)) : undefined;
       return {
-        moveId: String(item.moveId),
-        number: move?.number || "Document",
+        moveId: item.moveId ? String(item.moveId) : "",
+        journalId: item.journalId ? String(item.journalId) : "",
+        href: item.moveId ? `/moves/${item.moveId}` : item.journalId ? `/journals/${item.journalId}` : "",
+        number: move?.number || (journal ? "Opening balance" : "Document"),
         currency: move?.currency || "KWD",
         amount: item.amount,
         amountLc: item.amountLc,
@@ -830,12 +840,18 @@ export async function reportAged(kind: "receivable" | "payable", asOf: string) {
     }).lean();
     const ids = [...new Set(journals.flatMap((entry) => entry.lines.map((line) => sid(line.partnerId))).filter(Boolean))];
     const named = new Map((await Partner.find({ _id: { $in: ids } }).select("name").lean()).map((row) => [String(row._id), row.name]));
+    const openingTaken = await openingTakenMap();
     for (const entry of journals) {
       const days = Math.floor((asOfTime - new Date(entry.date).getTime()) / 86400000);
       const slot = days <= 0 ? "current" : days <= 30 ? "d30" : days <= 60 ? "d60" : days <= 90 ? "d90" : "d90p";
       for (const line of entry.lines) {
         if (String(line.accountId) !== String(control._id) || !line.partnerId) continue;
-        const amount = round(kind === "receivable" ? (line.debit || 0) - (line.credit || 0) : (line.credit || 0) - (line.debit || 0), 3);
+        const gross = round(kind === "receivable" ? (line.debit || 0) - (line.credit || 0) : (line.credit || 0) - (line.debit || 0), 3);
+        if (!gross) continue;
+        const taken = openingTaken.get(`${String(entry._id)}:${sid(line.partnerId)}`);
+        const used = gross > 0 ? Math.min(gross, taken?.lc || 0) : 0;
+        if (taken && gross > 0) taken.lc = round(taken.lc - used, 3);
+        const amount = round(gross - used, 3);
         if (!amount) continue;
         const key = sid(line.partnerId);
         const card = partners.get(key) || { name: named.get(key) || "Partner", bucket: empty() };

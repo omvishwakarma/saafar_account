@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/PrintButton";
 import { ReceiptForm } from "@/components/ReceiptForm";
 import { Money, PageHeader, Panel, Status, When } from "@/components/ui";
 import { getReceipt, masters, openMoves } from "@/lib/queries";
+import { openingAllocationRows } from "@/lib/opening-allocation";
 
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -49,11 +50,20 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       </div>
     );
   }
-  const documents = receipt.advance && receipt.advance.openLc > 0
-    ? (await openMoves()).filter((row) =>
-        row.partnerId === receipt.advance?.partnerId &&
-        row.moveType === (receipt.advance?.side === "supplier" ? "in_invoice" : "out_invoice"),
-      )
+  const advance = receipt.advance && receipt.advance.openLc > 0 ? receipt.advance : null;
+  const documents = advance
+    ? [
+        ...(await openingAllocationRows(advance.partnerId, advance.side === "supplier" ? "supplier" : "customer")),
+        ...(await openMoves())
+          .filter((row) => row.partnerId === advance.partnerId && row.moveType === (advance.side === "supplier" ? "in_invoice" : "out_invoice"))
+          .map((row) => ({
+            id: row.id,
+            number: row.number,
+            currency: row.currency,
+            residual: row.residual,
+            dueDate: row.dueDate,
+          })),
+      ]
     : [];
   return (
     <div>
@@ -110,8 +120,14 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
               <thead><tr><th>Document</th><th className="num">Applied</th><th className="num">KWD</th></tr></thead>
               <tbody>
                 {receipt.allocations.map((row) => (
-                  <tr key={row.moveId}>
-                    <td><Link className="font-semibold hover:text-brass" href={`/moves/${row.moveId}`}>{row.number}</Link></td>
+                  <tr key={row.moveId || row.journalId}>
+                    <td>
+                      {row.href ? (
+                        <Link className="font-semibold hover:text-brass" href={row.href}>{row.number}</Link>
+                      ) : (
+                        <span className="font-semibold">{row.number}</span>
+                      )}
+                    </td>
                     <td className="num"><Money amount={row.amount} currency={row.currency} /></td>
                     <td className="num"><Money amount={row.amountLc} /></td>
                   </tr>

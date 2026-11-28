@@ -13,6 +13,7 @@ import {
   nextNumber,
 } from "./models";
 import { settle } from "./payment-math";
+import { openingAllocationRows, parseOpeningTarget } from "./opening-allocation";
 import { voucherFileLabel } from "./voucher-detail";
 import type { JournalInput, MoveInput, MoveType, PaymentInput, ReceiptInput, VoucherInput } from "./types";
 
@@ -869,9 +870,10 @@ export async function postReceipt(id: string) {
 }
 
 async function releaseReceiptAllocations(receipt: {
-  allocations?: { moveId: unknown; amount: number; amountLc: number }[];
+  allocations?: { moveId?: unknown; amount: number; amountLc: number }[];
 }) {
   for (const alloc of receipt.allocations || []) {
+    if (!alloc.moveId) continue;
     const move = await Move.findById(alloc.moveId);
     if (!move || move.status === "draft") continue;
     const dp = decimals(move.currency);
@@ -922,10 +924,13 @@ export async function allocateReceipt(id: string, rows: { moveId: string; amount
     .map((row) => ({ moveId: String(row.moveId), amount: num(row.amount, "Amount") }))
     .filter((row) => row.amount > 0);
   if (!fresh.length) throw new Error("Enter an amount to allocate");
-  const moves = await Move.find({ _id: { $in: fresh.map((row) => row.moveId) } });
+  const moveRows = fresh.filter((row) => !parseOpeningTarget(row.moveId));
+  const openingRows = fresh.filter((row) => parseOpeningTarget(row.moveId));
+  const moves = await Move.find({ _id: { $in: moveRows.map((row) => row.moveId) } });
   let addLc = 0;
   const stored: { move: (typeof moves)[number]; amount: number; amountLc: number }[] = [];
-  for (const row of fresh) {
+  const storedOpenings: { journalId: string; amount: number; amountLc: number }[] = [];
+  for (const row of moveRows) {
     const move = moves.find((item) => String(item._id) === row.moveId);
     if (!move) throw new Error("A selected document no longer exists");
     if (String(move.partnerId) !== partnerId) throw new Error("Every document must belong to the same partner");
@@ -936,6 +941,23 @@ export async function allocateReceipt(id: string, rows: { moveId: string; amount
     const amountLc = toBase(row.amount, move.rate);
     addLc = round(addLc + amountLc, 3);
     stored.push({ move, amount: row.amount, amountLc });
+  }
+  const openings = openingRows.length
+    ? await openingAllocationRows(partnerId, wanted === "in_invoice" ? "supplier" : "customer")
+    : [];
+  for (const row of openingRows) {
+    const opening = openings.find((item) => item.id === row.moveId);
+    if (!opening) throw new Error("Opening balance is no longer open");
+    const dust = 10 ** -decimals(opening.currency) / 2;
+    if (row.amount > opening.residual + dust) throw new Error(`Opening balance only has ${opening.residual} open`);
+    const full = row.amount >= opening.residual - dust;
+    const amountLc = full ? opening.residualLc : toBase(row.amount, opening.rate);
+    addLc = round(addLc + amountLc, 3);
+    storedOpenings.push({
+      journalId: parseOpeningTarget(row.moveId) || "",
+      amount: row.amount,
+      amountLc,
+    });
   }
   if (addLc > room + 0.0005) throw new Error("That is more than the advance still open");
   for (const row of stored) {
@@ -953,6 +975,7 @@ export async function allocateReceipt(id: string, rows: { moveId: string; amount
   receipt.allocations = [
     ...(receipt.allocations || []),
     ...stored.map((row) => ({ moveId: row.move._id, amount: row.amount, amountLc: row.amountLc })),
+    ...storedOpenings.map((row) => ({ journalId: row.journalId, amount: row.amount, amountLc: row.amountLc })),
   ];
   await receipt.save();
 }
@@ -1055,6 +1078,9 @@ export async function updateJournal(id: string, input: JournalInput) {
   await db();
   const entry = await JournalEntry.findById(id);
   if (!entry) throw new Error("Journal not found");
+  if (await Receipt.countDocuments({ status: "posted", "allocations.journalId": entry._id })) {
+    throw new Error("Clear the receipt on the opening balance before changing it");
+  }
   if (entry.source === "invoice" && entry.sourceId && (await paymentsOn(entry.sourceId))) {
     throw new Error("Clear the receipt on this document before editing the journal");
   }

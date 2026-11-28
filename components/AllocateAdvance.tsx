@@ -39,7 +39,7 @@ export function AllocateAdvance({
     <div className="mt-6 rounded-xl border border-line bg-sand/40 p-4">
       <h2 className="font-display text-2xl">Allocate advance</h2>
       <p className="mt-1 text-sm text-muted">
-        {formatMoney(openLc)} is still free. The bank entry stays as it is. This only ties that amount to an open bill or invoice.
+        {formatMoney(openLc)} is still free. The bank entry stays as it is. This only ties that amount to an open bill, invoice, or opening balance.
       </p>
       {documents.length === 0 ? (
         <p className="mt-4 text-sm text-muted">No open document for this partner.</p>
