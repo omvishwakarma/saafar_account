@@ -11,7 +11,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
       <PageHeader
         eyebrow={role === "customer" ? "Sales" : "Purchase"}
         title={role === "customer" ? "Customers" : "Vendors"}
-        sub="Balances are open documents translated to KWD. Credit notes reduce what a customer owes."
+        sub="Balances match the partner ledger, in KWD."
         action={<Button href={`/partners/new?role=${role}`}>New {role}</Button>}
       />
       <form className="mb-4">

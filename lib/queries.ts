@@ -285,29 +285,50 @@ export async function getPayment(id: string) {
   };
 }
 
+async function partnerControlBalances() {
+  const accounts = await Account.find({ subtype: { $in: ["receivable", "payable"] } }).select("_id subtype").lean();
+  const kind = new Map(accounts.map((account) => [String(account._id), account.subtype]));
+  const rows = (await JournalEntry.aggregate([
+    { $unwind: "$lines" },
+    {
+      $match: {
+        "lines.partnerId": { $exists: true, $ne: null },
+        "lines.accountId": { $in: accounts.map((account) => account._id) },
+      },
+    },
+    {
+      $group: {
+        _id: { partner: "$lines.partnerId", account: "$lines.accountId" },
+        debit: { $sum: "$lines.debit" },
+        credit: { $sum: "$lines.credit" },
+      },
+    },
+  ])) as { _id: { partner: unknown; account: unknown }; debit: number; credit: number }[];
+  const balances = new Map<string, { receivable: number; payable: number }>();
+  for (const row of rows) {
+    const partnerId = sid(row._id.partner);
+    const card = balances.get(partnerId) || { receivable: 0, payable: 0 };
+    const subtype = kind.get(sid(row._id.account));
+    if (subtype === "receivable") card.receivable = round(card.receivable + row.debit - row.credit, 3);
+    if (subtype === "payable") card.payable = round(card.payable + row.credit - row.debit, 3);
+    balances.set(partnerId, card);
+  }
+  return balances;
+}
+
 export async function listPartners(role: string, q: string) {
   await boot();
   const wanted = role === "vendor" ? "vendor" : "customer";
-  const partners = await Partner.find({ role: { $in: [wanted, "both"] } }).sort({ name: 1 }).lean();
-  const moves = await Move.find({ status: { $in: ["posted", "partial", "paid"] } }).lean();
+  const [partners, balances] = await Promise.all([
+    Partner.find({ role: { $in: [wanted, "both"] } }).sort({ name: 1 }).lean(),
+    partnerControlBalances(),
+  ]);
   const query = q.trim().toLowerCase();
   return partners
     .filter((partner) => !query || `${partner.name} ${partner.city} ${partner.email}`.toLowerCase().includes(query))
     .map((partner) => {
-      const own = moves.filter((move) => String(move.partnerId) === String(partner._id));
-      const receivable = round(
-        own
-          .filter((move) => move.moveType === "out_invoice" || move.moveType === "out_refund")
-          .reduce((sum, move) => sum + (move.moveType === "out_invoice" ? move.residualLc : -move.residualLc), 0),
-        3,
-      );
-      const payable = round(
-        own
-          .filter((move) => move.moveType === "in_invoice" || move.moveType === "in_refund")
-          .reduce((sum, move) => sum + (move.moveType === "in_invoice" ? move.residualLc : -move.residualLc), 0),
-        3,
-      );
-      return { ...serializePartner(partner), receivable, payable };
+      const balance = balances.get(String(partner._id)) || { receivable: 0, payable: 0 };
+      return { ...serializePartner(partner), receivable: balance.receivable, payable: balance.payable };
     });
 }
 
@@ -316,22 +337,13 @@ export async function getPartner(id: string) {
   if (!mongoose.isValidObjectId(id)) return null;
   const partner = await Partner.findById(id).lean();
   if (!partner) return null;
-  const [moves, openings] = await Promise.all([
-    Move.find({ partnerId: partner._id, status: { $in: ["posted", "partial", "paid"] } }).lean(),
+  const [openings, balances] = await Promise.all([
     Move.find({ partnerId: partner._id, narration: "Opening balance" }).sort({ accountingDate: -1 }).lean(),
+    partnerControlBalances(),
   ]);
-  const receivable = round(
-    moves
-      .filter((move) => move.moveType === "out_invoice" || move.moveType === "out_refund")
-      .reduce((sum, move) => sum + (move.moveType === "out_invoice" ? move.residualLc : -move.residualLc), 0),
-    3,
-  );
-  const payable = round(
-    moves
-      .filter((move) => move.moveType === "in_invoice" || move.moveType === "in_refund")
-      .reduce((sum, move) => sum + (move.moveType === "in_invoice" ? move.residualLc : -move.residualLc), 0),
-    3,
-  );
+  const balance = balances.get(String(partner._id)) || { receivable: 0, payable: 0 };
+  const receivable = balance.receivable;
+  const payable = balance.payable;
   const openingAmount = round(
     openings.reduce((sum, move) => {
       const sign = move.moveType === "out_refund" || move.moveType === "in_refund" ? -1 : 1;
