@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { VoucherRowActions } from "@/components/VoucherActions";
 import { actorsFor } from "@/lib/audit";
+import { pageOf } from "@/lib/page";
 import { listVouchers } from "@/lib/queries";
-import { Button, Money, PageHeader, Panel, Status, When } from "@/components/ui";
+import { Button, Money, PageHeader, Panel, Pager, Status, When } from "@/components/ui";
 
-export default async function VouchersPage() {
+export default async function VouchersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const rows = await listVouchers();
-  const by = await actorsFor(rows.map((row) => row.id));
+  const view = pageOf(rows, sp.page);
+  const by = await actorsFor(view.rows.map((row) => row.id));
   return (
     <div>
       <PageHeader
@@ -34,7 +37,7 @@ export default async function VouchersPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {view.rows.map((row) => (
                 <tr key={row.id}>
                   <td><Link href={`/vouchers/${row.id}`} className="font-semibold hover:text-brass">{row.number}</Link><div className="text-xs text-muted"><When value={row.date} /> · {row.city}</div></td>
                   <td>{row.paxName || "—"}</td>
@@ -52,6 +55,7 @@ export default async function VouchersPage() {
             </tbody>
           </table>
         </div>
+        <div className="px-4 pb-4"><Pager path="/vouchers" page={view.page} pages={view.pages} total={view.total} from={view.from} to={view.to} /></div>
       </Panel>
     </div>
   );

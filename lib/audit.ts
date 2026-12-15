@@ -24,9 +24,11 @@ export async function auditChange(summary: string, target = "") {
   await recordAudit({ username: user.username, name: user.name, summary, target });
 }
 
-export async function listAudit(limit = 200) {
+export async function listAudit(limit?: number) {
   await db();
-  const rows = await AuditLog.find().sort({ at: -1 }).limit(limit).lean();
+  const query = AuditLog.find().sort({ at: -1 });
+  if (limit) query.limit(limit);
+  const rows = await query.lean();
   return rows.map((row) => ({
     id: String(row._id),
     at: row.at.toISOString(),

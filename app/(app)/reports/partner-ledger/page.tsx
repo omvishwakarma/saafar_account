@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { PartnerLedgerActions } from "@/components/PartnerLedgerActions";
 import { ReportSheet } from "@/components/ReportChrome";
-import { Money, When } from "@/components/ui";
+import { Money, Pager, When } from "@/components/ui";
 import { formatDate, todayISO } from "@/lib/money";
+import { pageOf } from "@/lib/page";
 import { reportPartner } from "@/lib/queries";
 
 export default async function PartnerLedgerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ partner?: string; asOf?: string }>;
+  searchParams: Promise<{ partner?: string; asOf?: string; page?: string; ppage?: string }>;
 }) {
   const sp = await searchParams;
   const asOf = sp.asOf || todayISO();
@@ -44,8 +45,10 @@ export default async function PartnerLedgerPage({
       ) : (
         <ReportSheet wide title={report.partner.name} subtitle={`Partner ledger as of ${formatDate(asOf)} · KWD`}>
           {report.sections.length === 0 && <p className="text-sm text-muted">No posted lines for this partner yet.</p>}
-          {report.sections.map((section) => {
+          {report.sections.map((section, sectionIndex) => {
             const codes = [...new Set(section.lines.map((line) => line.fcCode).filter(Boolean))];
+            const param = sectionIndex === 0 ? "page" : "ppage";
+            const view = pageOf(section.lines, sectionIndex === 0 ? sp.page : sp.ppage);
             return (
               <div key={section.title} className="mt-6 overflow-x-auto">
                 <div className="border border-b-0 border-line bg-[#f6f1e7] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{section.title}</div>
@@ -64,7 +67,7 @@ export default async function PartnerLedgerPage({
                   </thead>
                   <tbody>
                     {section.lines.map((line, index) => (
-                      <tr key={index}>
+                      <tr key={index} className={index < view.start || index >= view.end ? "hidden print:table-row" : undefined}>
                         <td><When value={line.date} /></td>
                         <td>{line.href ? <Link href={line.href} className="font-semibold text-brass hover:underline">{line.ref}</Link> : line.ref}</td>
                         <td className="wrap">{line.guest}</td>
@@ -79,6 +82,20 @@ export default async function PartnerLedgerPage({
                     ))}
                   </tbody>
                 </table>
+                <Pager
+                  path="/reports/partner-ledger"
+                  param={param}
+                  page={view.page}
+                  pages={view.pages}
+                  total={view.total}
+                  from={view.from}
+                  to={view.to}
+                  params={{
+                    partner: report.partner?.id,
+                    asOf,
+                    ...(sectionIndex === 0 ? { ppage: sp.ppage } : { page: sp.page }),
+                  }}
+                />
               </div>
             );
           })}

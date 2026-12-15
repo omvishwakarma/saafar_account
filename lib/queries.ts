@@ -535,7 +535,7 @@ export async function getReceipt(id: string) {
 export async function listJournals() {
   await boot();
   const [entries, accounts, partners] = await Promise.all([
-    JournalEntry.find().sort({ date: -1, createdAt: -1 }).limit(200).lean(),
+    JournalEntry.find().sort({ date: -1, createdAt: -1 }).lean(),
     Account.find().lean(),
     Partner.find().lean(),
   ]);

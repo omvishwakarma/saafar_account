@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { listPartners } from "@/lib/queries";
 import { actorsFor } from "@/lib/audit";
-import { Button, Money, PageHeader, Panel } from "@/components/ui";
+import { pageOf } from "@/lib/page";
+import { Button, Money, PageHeader, Panel, Pager } from "@/components/ui";
 
-export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ role?: string; q?: string }> }) {
+export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ role?: string; q?: string; page?: string }> }) {
   const sp = await searchParams;
   const role = sp.role === "vendor" ? "vendor" : "customer";
   const rows = await listPartners(role, sp.q || "");
-  const by = await actorsFor(rows.map((row) => row.id));
+  const view = pageOf(rows, sp.page);
+  const by = await actorsFor(view.rows.map((row) => row.id));
   return (
     <div>
       <PageHeader
@@ -35,7 +37,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {view.rows.map((row) => (
                 <tr key={row.id}>
                   <td>
                     <Link href={`/partners/${row.id}`} className="font-semibold hover:text-brass">{row.name}</Link>
@@ -56,6 +58,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
             </tbody>
           </table>
         </div>
+        <div className="px-4 pb-4"><Pager path="/partners" page={view.page} pages={view.pages} total={view.total} from={view.from} to={view.to} params={{ role, q: sp.q }} /></div>
       </Panel>
     </div>
   );

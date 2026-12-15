@@ -8,7 +8,7 @@ import { Button, Field, inputClass } from "./ui";
 type UserRow = { id: string; username: string; name: string; role: "admin" | "consultant"; active: boolean };
 type LogRow = { id: string; at: string; username: string; name: string; summary: string };
 
-export function AdminDesk({ users, logs }: { users: UserRow[]; logs: LogRow[] }) {
+export function AdminDesk({ users, logs, userPager, pager }: { users: UserRow[]; logs: LogRow[]; userPager?: React.ReactNode; pager?: React.ReactNode }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -85,6 +85,7 @@ export function AdminDesk({ users, logs }: { users: UserRow[]; logs: LogRow[] })
               ))}
             </tbody>
           </table>
+          {userPager}
         </div>
       </section>
 
@@ -115,6 +116,7 @@ export function AdminDesk({ users, logs }: { users: UserRow[]; logs: LogRow[] })
               ))}
             </tbody>
           </table>
+          {pager}
         </div>
       </section>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}

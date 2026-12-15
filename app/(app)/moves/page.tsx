@@ -1,23 +1,25 @@
 import { MOVE_META } from "@/lib/company";
 import type { MoveType } from "@/lib/types";
 import { moveActors } from "@/lib/audit";
+import { pageOf } from "@/lib/page";
 import { listMoves } from "@/lib/queries";
 import Link from "next/link";
-import { Button, Filters, Money, PageHeader, Panel, Status, When } from "@/components/ui";
+import { Button, Filters, Money, PageHeader, Panel, Pager, Status, When } from "@/components/ui";
 
 const types: MoveType[] = ["out_invoice", "out_refund", "in_invoice", "in_refund"];
 
 export default async function MovesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; filter?: string; q?: string }>;
+  searchParams: Promise<{ type?: string; filter?: string; q?: string; page?: string }>;
 }) {
   const sp = await searchParams;
   const type = types.includes(sp.type as MoveType) ? (sp.type as MoveType) : "out_invoice";
   const filter = sp.filter || "all";
   const q = sp.q || "";
   const data = await listMoves(type, filter, q);
-  const by = await moveActors(data.rows.map((row) => row.id));
+  const view = pageOf(data.rows, sp.page);
+  const by = await moveActors(view.rows.map((row) => row.id));
   const meta = MOVE_META[data.moveType];
   return (
     <div>
@@ -50,7 +52,7 @@ export default async function MovesPage({
                 </tr>
               </thead>
               <tbody>
-                {data.rows.map((row) => (
+                {view.rows.map((row) => (
                   <tr key={row.id}>
                     <td>
                       <Link href={`/moves/${row.id}`} className="font-semibold hover:text-brass">{row.number}</Link>
@@ -72,6 +74,9 @@ export default async function MovesPage({
             </table>
           </div>
         )}
+        <div className="px-4 pb-4">
+          <Pager path="/moves" page={view.page} pages={view.pages} total={view.total} from={view.from} to={view.to} params={{ type: data.moveType, filter, q }} />
+        </div>
       </Panel>
     </div>
   );

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { listPayments } from "@/lib/queries";
 import { actorsFor } from "@/lib/audit";
-import { Button, Money, PageHeader, Panel, Status, When } from "@/components/ui";
+import { pageOf } from "@/lib/page";
+import { Button, Money, PageHeader, Panel, Pager, Status, When } from "@/components/ui";
 
-export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ type?: string; page?: string }> }) {
   const sp = await searchParams;
   const type = sp.type === "send" ? "send" : sp.type === "receive" ? "receive" : "";
   const rows = (await listPayments()).filter((row) => !type || row.paymentType === type);
-  const by = await actorsFor(rows.map((row) => row.id));
+  const view = pageOf(rows, sp.page);
+  const by = await actorsFor(view.rows.map((row) => row.id));
   const title = type === "send" ? "Vendor payments" : type === "receive" ? "Customer receipts" : "Payments";
   return (
     <div>
@@ -24,7 +26,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
               <tr><th>Number</th><th>Partner</th><th>Date</th><th>Memo</th><th className="num">Amount</th><th className="num">KWD</th><th>Status</th><th>By</th></tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {view.rows.map((row) => (
                 <tr key={row.id}>
                   <td>
                     <Link href={`/payments/${row.id}`} className="font-semibold hover:text-brass">{row.number}</Link>
@@ -42,6 +44,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             </tbody>
           </table>
         </div>
+        <div className="px-4 pb-4"><Pager path="/payments" page={view.page} pages={view.pages} total={view.total} from={view.from} to={view.to} params={type ? { type } : {}} /></div>
       </Panel>
     </div>
   );

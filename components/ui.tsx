@@ -157,3 +157,55 @@ export function Filters({
     </div>
   );
 }
+
+export function Pager({
+  page,
+  pages,
+  total,
+  from,
+  to,
+  path,
+  params = {},
+  param = "page",
+}: {
+  page: number;
+  pages: number;
+  total: number;
+  from: number;
+  to: number;
+  path: string;
+  params?: Record<string, string | undefined>;
+  param?: string;
+}) {
+  if (pages <= 1) return null;
+  const href = (n: number) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value) query.set(key, value);
+    }
+    if (n > 1) query.set(param, String(n));
+    const text = query.toString();
+    return text ? `${path}?${text}` : path;
+  };
+  const marks: (number | "…")[] = [];
+  for (const n of [1, page - 1, page, page + 1, pages].filter((n, index, all) => n >= 1 && n <= pages && all.indexOf(n) === index).sort((a, b) => a - b)) {
+    const previous = marks[marks.length - 1];
+    if (typeof previous === "number" && n - previous > 1) marks.push("…");
+    marks.push(n);
+  }
+  const step = "rounded-md px-2.5 py-1 font-semibold";
+  return (
+    <div className="no-print mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <p className="text-muted tabular-nums">{from}–{to} of {total}</p>
+      <div className="flex flex-wrap items-center gap-1">
+        {page > 1 ? <Link href={href(page - 1)} className={`${step} text-ink hover:bg-sand`}>Previous</Link> : <span className={`${step} text-muted opacity-40`}>Previous</span>}
+        {marks.map((mark, index) => mark === "…" ? (
+          <span key={`gap-${index}`} className="px-1 text-muted">…</span>
+        ) : (
+          <Link key={mark} href={href(mark)} className={`${step} tabular-nums ${mark === page ? "bg-pine text-sand" : "text-ink hover:bg-sand"}`}>{mark}</Link>
+        ))}
+        {page < pages ? <Link href={href(page + 1)} className={`${step} text-ink hover:bg-sand`}>Next</Link> : <span className={`${step} text-muted opacity-40`}>Next</span>}
+      </div>
+    </div>
+  );
+}

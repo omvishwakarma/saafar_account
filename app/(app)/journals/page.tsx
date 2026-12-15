@@ -1,10 +1,13 @@
 import { listJournals } from "@/lib/queries";
 import { actorsFor } from "@/lib/audit";
-import { Button, Money, PageHeader, Panel, When } from "@/components/ui";
+import { pageOf } from "@/lib/page";
+import { Button, Money, PageHeader, Panel, Pager, When } from "@/components/ui";
 
-export default async function JournalsPage() {
+export default async function JournalsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const rows = await listJournals();
-  const by = await actorsFor(rows.flatMap((row) => [row.id, row.sourceId]));
+  const view = pageOf(rows, sp.page);
+  const by = await actorsFor(view.rows.flatMap((row) => [row.id, row.sourceId]));
   return (
     <div>
       <PageHeader
@@ -14,7 +17,7 @@ export default async function JournalsPage() {
         action={<Button href="/journals/new">New journal</Button>}
       />
       <div className="space-y-3">
-        {rows.map((row) => (
+        {view.rows.map((row) => (
           <Panel key={row.id} className="px-4 py-3">
             <div className="flex items-start gap-3">
             <details className="min-w-0 flex-1">
@@ -46,6 +49,7 @@ export default async function JournalsPage() {
           </Panel>
         ))}
       </div>
+      <Pager path="/journals" page={view.page} pages={view.pages} total={view.total} from={view.from} to={view.to} />
     </div>
   );
 }
