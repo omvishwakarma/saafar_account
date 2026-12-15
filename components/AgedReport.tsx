@@ -67,7 +67,7 @@ export function AgedReport({
         </div>
         <Pager path={path} page={view.page} pages={view.pages} total={view.total} from={view.from} to={view.to} params={{ asOf: report.asOf }} />
         <p className="mt-3 text-sm text-muted">
-          Credit notes and debit notes reduce the balance. Open the <Link className="text-brass" href="/reports/partner-ledger">partner ledger</Link> for the lines.
+          Credit notes and debit notes reduce the balance. Open the <Link className="text-brass" href="/account/reports/partner-ledger">partner ledger</Link> for the lines.
         </p>
       </ReportSheet>
     </div>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { company } from "@/lib/company";
 import type { SessionUser } from "@/lib/session";
 import { Logo } from "./Logo";
@@ -22,6 +23,7 @@ export function Shell({ user, children }: { user: SessionUser; children: React.R
           <div className="flex items-center justify-between px-4 py-3">
             <Logo className="h-11 w-auto rounded-md bg-white px-1.5 py-1" />
             <div className="flex items-center gap-3">
+              <Link href="/" className="text-xs font-semibold text-sand/80">Portal</Link>
               <div className="text-xs uppercase tracking-[0.14em] text-sand/70">{company.base}</div>
               <SignOut light />
             </div>
@@ -31,6 +33,7 @@ export function Shell({ user, children }: { user: SessionUser; children: React.R
         <header className="no-print sticky top-0 z-20 hidden h-14 items-center justify-between border-b border-line/80 bg-sand/85 px-6 backdrop-blur md:flex">
           <Logo className="h-10 w-auto" />
           <div className="flex items-center gap-4">
+            <Link href="/" className="text-sm font-semibold text-brass">All software</Link>
             <div className="text-sm text-ink">{user.name}</div>
             <div className="rounded-full border border-line bg-paper px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em]">Base {company.base}</div>
             <SignOut />

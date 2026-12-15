@@ -99,7 +99,7 @@ export function JournalForm({
       };
       const result = initial ? await actionUpdateJournal(initial.id, payload) : await actionPostJournal(payload);
       if (!result.ok) setError(result.error);
-      else router.push("/journals");
+      else router.push("/account/journals");
     });
   }
 

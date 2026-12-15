@@ -96,7 +96,7 @@ export function MoveForm({
         post,
       });
       if (!result.ok) setError(result.error);
-      else router.push(`/moves/${result.id}`);
+      else router.push(`/account/moves/${result.id}`);
     });
   }
 
@@ -231,7 +231,7 @@ export function MoveForm({
               start(async () => {
                 const result = await actionDeleteMove(initial.id);
                 if (!result.ok) setError(result.error);
-                else router.push(`/moves?type=${moveType}`);
+                else router.push(`/account/moves?type=${moveType}`);
               });
             }}
           >

@@ -34,8 +34,8 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  if (pathname.startsWith("/admin") && user?.role !== "admin") {
-    return NextResponse.redirect(new URL("/", request.url));
+  if (pathname.startsWith("/account/admin") && user?.role !== "admin") {
+    return NextResponse.redirect(new URL("/account", request.url));
   }
 
   const response = NextResponse.next({ request: { headers } });

@@ -132,7 +132,7 @@ export function VoucherForm({
     start(async () => {
       const result = await actionSaveVoucher({ ...form, details: relevantDetails(form.service, form.details), id: initial?.id, post });
       if (!result.ok) setError(result.error);
-      else router.push(`/vouchers/${result.id}`);
+      else router.push(`/account/vouchers/${result.id}`);
     });
   }
 
@@ -272,7 +272,7 @@ export function VoucherForm({
                 start(async () => {
                   const result = await actionDeleteVoucher(initial.id!);
                   if (!result.ok) setError(result.error);
-                  else router.push("/vouchers");
+                  else router.push("/account/vouchers");
                 });
               }}
             >

@@ -54,7 +54,7 @@ export function PartnerForm({
           };
           const result = partner ? await actionUpdatePartner(partner.id, input) : await actionSavePartner(input);
           if (!result.ok) setError(result.error);
-          else router.push(partner ? `/partners/${partner.id}` : `/partners?role=${role}`);
+          else router.push(partner ? `/account/partners/${partner.id}` : `/account/partners?role=${role}`);
         });
       }}
     >

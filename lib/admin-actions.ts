@@ -20,7 +20,7 @@ export async function actionCreateUser(input: { name: string; username: string; 
     await admin();
     const created = await createUser(input);
     await auditChange(`Created ${created.role} login ${created.username} for ${created.name}`, String(created._id));
-    revalidatePath("/admin");
+    revalidatePath("/account/admin");
     return { ok: true as const };
   } catch (error) {
     return fail(error);
@@ -32,7 +32,7 @@ export async function actionResetPassword(id: string, password: string) {
     await admin();
     const user = await setUserPassword(id, password);
     await auditChange(`Reset password for ${user.username}`, String(user._id));
-    revalidatePath("/admin");
+    revalidatePath("/account/admin");
     return { ok: true as const };
   } catch (error) {
     return fail(error);
@@ -44,7 +44,7 @@ export async function actionSetUserActive(id: string, active: boolean) {
     const actor = await admin();
     const user = await setUserActive(id, active, actor.id);
     await auditChange(`${active ? "Enabled" : "Disabled"} login ${user.username}`, String(user._id));
-    revalidatePath("/admin");
+    revalidatePath("/account/admin");
     return { ok: true as const };
   } catch (error) {
     return fail(error);

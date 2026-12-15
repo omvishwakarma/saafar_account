@@ -207,7 +207,7 @@ export async function getMove(id: string) {
         const alloc = payment.allocations.find((item) => String(item.moveId) === String(row._id));
         return {
           id: String(payment._id),
-          href: `/payments/${payment._id}`,
+          href: `/account/payments/${payment._id}`,
           number: payment.number,
           date: isoDate(payment.date),
           currency: payment.currency,
@@ -219,7 +219,7 @@ export async function getMove(id: string) {
         const alloc = (receipt.allocations || []).find((item) => String(item.moveId) === String(row._id));
         return {
           id: String(receipt._id),
-          href: `/receipts/${receipt._id}`,
+          href: `/account/receipts/${receipt._id}`,
           number: receipt.number,
           date: isoDate(receipt.date),
           currency: "KWD",
@@ -522,7 +522,7 @@ export async function getReceipt(id: string) {
       return {
         moveId: item.moveId ? String(item.moveId) : "",
         journalId: item.journalId ? String(item.journalId) : "",
-        href: item.moveId ? `/moves/${item.moveId}` : item.journalId ? `/journals/${item.journalId}` : "",
+        href: item.moveId ? `/account/moves/${item.moveId}` : item.journalId ? `/account/journals/${item.journalId}` : "",
         number: move?.number || (journal ? "Opening balance" : "Document"),
         currency: move?.currency || "KWD",
         amount: item.amount,
@@ -1020,15 +1020,15 @@ export async function reportPartner(partnerId: string, asOf: string) {
       const sourceId = sid(entry.sourceId);
       const href =
         entry.source === "payment" && sourceId
-          ? `/payments/${sourceId}`
+          ? `/account/payments/${sourceId}`
           : entry.source === "receipt" && sourceId
-            ? `/receipts/${sourceId}`
+            ? `/account/receipts/${sourceId}`
             : entry.source === "voucher" && sourceId
-              ? `/vouchers/${sourceId}`
+              ? `/account/vouchers/${sourceId}`
               : voucher
-                ? `/vouchers/${String(voucher._id)}`
+                ? `/account/vouchers/${String(voucher._id)}`
                 : entry.source === "invoice" && sourceId
-                  ? `/moves/${sourceId}`
+                  ? `/account/moves/${sourceId}`
                   : "";
       const group = groups.get(key) || { title, lines: [] };
       group.lines.push({

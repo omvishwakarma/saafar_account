@@ -85,7 +85,7 @@ export function ReceiptForm({
         post,
       });
       if (!result.ok) setError(result.error);
-      else router.push(`/receipts/${result.id}`);
+      else router.push(`/account/receipts/${result.id}`);
     });
   }
 
@@ -191,7 +191,7 @@ export function ReceiptForm({
               start(async () => {
                 const result = await actionDeleteReceipt(initial.id);
                 if (!result.ok) setError(result.error);
-                else router.push(`/receipts?kind=${kind}`);
+                else router.push(`/account/receipts?kind=${kind}`);
               });
             }}
           >

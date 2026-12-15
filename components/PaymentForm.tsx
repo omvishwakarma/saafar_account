@@ -111,7 +111,7 @@ export function PaymentForm({
         post,
       });
       if (!result.ok) setError(result.error);
-      else router.push(`/payments/${result.id}`);
+      else router.push(`/account/payments/${result.id}`);
     });
   }
 
@@ -267,7 +267,7 @@ export function PaymentForm({
               start(async () => {
                 const result = await actionDeletePayment(initial.id);
                 if (!result.ok) setError(result.error);
-                else router.push(`/payments?type=${paymentType}`);
+                else router.push(`/account/payments?type=${paymentType}`);
               });
             }}
           >

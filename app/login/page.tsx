@@ -9,7 +9,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const jar = await cookies();
   if (await verifySession(jar.get(sessionCookie.name)?.value)) redirect("/");
   const params = await searchParams;
-  const next = safeNext(params.next);
+  const next = params.next ? safeNext(params.next) : "/";
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-line bg-paper p-8 shadow-card">

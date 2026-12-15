@@ -8,7 +8,7 @@ import { Button } from "./ui";
 export function VoucherRowActions({ id, number }: { id: string; number: string }) {
   return (
     <div className="flex justify-end gap-2">
-      <Button href={`/vouchers/${id}/edit`} variant="ghost">Edit</Button>
+      <Button href={`/account/vouchers/${id}/edit`} variant="ghost">Edit</Button>
       <VoucherDelete id={id} number={number} />
     </div>
   );
@@ -26,7 +26,7 @@ export function VoucherDelete({ id, number }: { id: string; number: string }) {
         start(async () => {
           const result = await actionDeleteVoucher(id);
           if (!result.ok) window.alert(result.error);
-          else router.push("/vouchers");
+          else router.push("/account/vouchers");
         });
       }}
     >
