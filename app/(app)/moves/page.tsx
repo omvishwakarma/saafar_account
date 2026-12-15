@@ -1,5 +1,6 @@
 import { MOVE_META } from "@/lib/company";
 import type { MoveType } from "@/lib/types";
+import { moveActors } from "@/lib/audit";
 import { listMoves } from "@/lib/queries";
 import Link from "next/link";
 import { Button, Filters, Money, PageHeader, Panel, Status, When } from "@/components/ui";
@@ -16,6 +17,7 @@ export default async function MovesPage({
   const filter = sp.filter || "all";
   const q = sp.q || "";
   const data = await listMoves(type, filter, q);
+  const by = await moveActors(data.rows.map((row) => row.id));
   const meta = MOVE_META[data.moveType];
   return (
     <div>
@@ -44,6 +46,7 @@ export default async function MovesPage({
                   <th className="num">Total</th>
                   <th className="num">Open</th>
                   <th>Status</th>
+                  <th>By</th>
                 </tr>
               </thead>
               <tbody>
@@ -62,6 +65,7 @@ export default async function MovesPage({
                     <td className="num">{row.status === "draft" ? "—" : <Money amount={row.total} currency={row.currency} />}</td>
                     <td className="num">{row.status === "draft" ? "—" : <Money amount={row.residual} currency={row.currency} />}</td>
                     <td><Status value={row.status} late={row.late} /></td>
+                    <td>{by.get(row.id) || "—"}</td>
                   </tr>
                 ))}
               </tbody>

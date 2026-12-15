@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { listReceipts } from "@/lib/queries";
+import { actorsFor } from "@/lib/audit";
 import { Button, Money, PageHeader, Panel, Status, When } from "@/components/ui";
 
 export default async function ReceiptsPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
   const sp = await searchParams;
   const kind = sp.kind === "payment" ? "payment" : "receipt";
   const rows = await listReceipts(kind);
+  const by = await actorsFor(rows.map((row) => row.id));
   const title = kind === "receipt" ? "Bank receipts" : "Payment vouchers";
   return (
     <div>
@@ -17,7 +19,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
       />
       <Panel>
         <table className="books">
-          <thead><tr><th>Number</th><th>Date</th><th>Party</th><th>Reference</th><th className="num">KWD</th><th>Status</th></tr></thead>
+          <thead><tr><th>Number</th><th>Date</th><th>Party</th><th>Reference</th><th className="num">KWD</th><th>Status</th><th>By</th></tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
@@ -27,9 +29,10 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                 <td className="text-muted">{row.reference}</td>
                 <td className="num"><Money amount={row.total} /></td>
                 <td><Status value={row.status} /></td>
+                <td>{by.get(row.id) || "—"}</td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={6} className="text-muted">No vouchers yet.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={7} className="text-muted">No vouchers yet.</td></tr>}
           </tbody>
         </table>
       </Panel>

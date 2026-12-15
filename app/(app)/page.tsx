@@ -2,10 +2,12 @@ import Link from "next/link";
 import { company } from "@/lib/company";
 import { formatDate } from "@/lib/money";
 import { getDashboard } from "@/lib/queries";
+import { actorsFor } from "@/lib/audit";
 import { Money, PageHeader, Panel, Status, When } from "@/components/ui";
 
 export default async function DashboardPage() {
   const data = await getDashboard();
+  const by = await actorsFor([...data.vouchers.map((row) => row.id), ...data.payments.map((row) => row.id)]);
   return (
     <div>
       <PageHeader
@@ -75,7 +77,7 @@ export default async function DashboardPage() {
           </div>
           <table className="books mt-2">
             <thead>
-              <tr><th>Voucher</th><th>Guest</th><th>Customer</th><th className="num">Sell KWD</th><th>Status</th></tr>
+              <tr><th>Voucher</th><th>Guest</th><th>Customer</th><th className="num">Sell KWD</th><th>Status</th><th>By</th></tr>
             </thead>
             <tbody>
               {data.vouchers.map((row) => (
@@ -85,6 +87,7 @@ export default async function DashboardPage() {
                   <td>{row.customer}</td>
                   <td className="num"><Money amount={row.sellValue} /></td>
                   <td><Status value={row.status} /></td>
+                  <td>{by.get(row.id) || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -97,7 +100,7 @@ export default async function DashboardPage() {
           </div>
           <table className="books mt-2">
             <thead>
-              <tr><th>Number</th><th>Partner</th><th>Date</th><th className="num">Amount</th></tr>
+              <tr><th>Number</th><th>Partner</th><th>Date</th><th className="num">Amount</th><th>By</th></tr>
             </thead>
             <tbody>
               {data.payments.map((row) => (
@@ -106,6 +109,7 @@ export default async function DashboardPage() {
                   <td>{row.partner}</td>
                   <td><When value={row.date} /></td>
                   <td className="num"><Money amount={row.amount} currency={row.currency} /></td>
+                  <td>{by.get(row.id) || "—"}</td>
                 </tr>
               ))}
             </tbody>

@@ -547,6 +547,7 @@ export async function listJournals() {
     ref: entry.ref,
     memo: entry.memo || "",
     source: entry.source,
+    sourceId: sid(entry.sourceId),
     debit: round(entry.lines.reduce((sum, line) => sum + line.debit, 0), 3),
     lines: entry.lines.map((line) => ({
       account: accountName.get(sid(line.accountId)) || "Account",

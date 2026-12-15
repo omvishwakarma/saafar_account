@@ -130,7 +130,7 @@ export function AccountForm() {
 const TYPES = ["asset", "liability", "equity", "income", "expense"];
 const GROUPS = ["bank", "cash", "receivable", "payable", "prepayment", "current_asset", "fixed_asset", "current_liability", "tax", "equity", "income", "expense"];
 
-export function AccountList({ accounts }: { accounts: AccountRow[] }) {
+export function AccountList({ accounts, by = {} }: { accounts: AccountRow[]; by?: Record<string, string> }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -153,11 +153,11 @@ export function AccountList({ accounts }: { accounts: AccountRow[] }) {
   return (
     <div>
       <table className="books">
-        <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Group</th><th></th></tr></thead>
+        <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Group</th><th>By</th><th></th></tr></thead>
         <tbody>
           {accounts.map((account) => editing === account.id ? (
             <tr key={account.id}>
-              <td colSpan={5}>
+              <td colSpan={6}>
                 <form
                   className="grid gap-2 py-2 md:grid-cols-[120px_1fr_140px_160px_auto]"
                   onSubmit={(event) => {
@@ -186,6 +186,7 @@ export function AccountList({ accounts }: { accounts: AccountRow[] }) {
               <td>{account.name}</td>
               <td className="capitalize">{account.type}</td>
               <td className="text-muted">{account.subtype.replaceAll("_", " ")}</td>
+              <td>{by[account.id] || "—"}</td>
               <td className="text-right"><Button variant="ghost" onClick={() => { setError(""); setEditing(account.id); }}>Edit</Button></td>
             </tr>
           ))}

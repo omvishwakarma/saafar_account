@@ -1,8 +1,10 @@
 import { listJournals } from "@/lib/queries";
+import { actorsFor } from "@/lib/audit";
 import { Button, Money, PageHeader, Panel, When } from "@/components/ui";
 
 export default async function JournalsPage() {
   const rows = await listJournals();
+  const by = await actorsFor(rows.flatMap((row) => [row.id, row.sourceId]));
   return (
     <div>
       <PageHeader
@@ -19,7 +21,7 @@ export default async function JournalsPage() {
               <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="font-semibold">{row.ref}</div>
-                  <div className="text-sm text-muted"><When value={row.date} /> · {row.memo || row.source}</div>
+                  <div className="text-sm text-muted"><When value={row.date} /> · {row.memo || row.source}{(by.get(row.id) || by.get(row.sourceId)) ? ` · By ${by.get(row.id) || by.get(row.sourceId)}` : ""}</div>
                 </div>
                 <Money amount={row.debit} className="font-semibold" />
               </summary>

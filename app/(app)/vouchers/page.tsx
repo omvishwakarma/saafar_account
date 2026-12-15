@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { VoucherRowActions } from "@/components/VoucherActions";
+import { actorsFor } from "@/lib/audit";
 import { listVouchers } from "@/lib/queries";
 import { Button, Money, PageHeader, Panel, Status, When } from "@/components/ui";
 
 export default async function VouchersPage() {
   const rows = await listVouchers();
+  const by = await actorsFor(rows.map((row) => row.id));
   return (
     <div>
       <PageHeader
@@ -27,6 +29,7 @@ export default async function VouchersPage() {
                 <th className="num">Sell KWD</th>
                 <th className="num">Markup</th>
                 <th>Status</th>
+                <th>By</th>
                 <th></th>
               </tr>
             </thead>
@@ -42,6 +45,7 @@ export default async function VouchersPage() {
                   <td className="num"><Money amount={row.sellValue} /></td>
                   <td className="num"><Money amount={row.markup} /></td>
                   <td><Status value={row.status} /></td>
+                  <td>{by.get(row.id) || "—"}</td>
                   <td className="text-right"><VoucherRowActions id={row.id} number={row.number} /></td>
                 </tr>
               ))}

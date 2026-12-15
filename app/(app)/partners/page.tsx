@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { listPartners } from "@/lib/queries";
+import { actorsFor } from "@/lib/audit";
 import { Button, Money, PageHeader, Panel } from "@/components/ui";
 
 export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ role?: string; q?: string }> }) {
   const sp = await searchParams;
   const role = sp.role === "vendor" ? "vendor" : "customer";
   const rows = await listPartners(role, sp.q || "");
+  const by = await actorsFor(rows.map((row) => row.id));
   return (
     <div>
       <PageHeader
@@ -28,6 +30,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                 <th>Currency</th>
                 <th>Contact</th>
                 <th className="num">{role === "customer" ? "Receivable" : "Payable"}</th>
+                <th>By</th>
                 <th></th>
               </tr>
             </thead>
@@ -41,6 +44,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                   <td>{row.currency}</td>
                   <td className="text-muted">{row.email || row.phone}</td>
                   <td className="num"><Money amount={role === "customer" ? row.receivable : row.payable} /></td>
+                  <td>{by.get(row.id) || "—"}</td>
                   <td className="text-right">
                     <div className="flex justify-end gap-2">
                       <Button href={`/partners/${row.id}`} variant="ghost">View</Button>
